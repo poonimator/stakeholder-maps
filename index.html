@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=900" />
+  <title>Stakeholder Maps — Harnessing AI in Creative Organisations</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta name="description" content="Interactive stakeholder mapping for AI initiatives in creative organisations. By Poon." />
+  <meta property="og:title" content="Stakeholder Maps — Harnessing AI in Creative Organisations" />
+  <meta property="og:description" content="Interactive stakeholder mapping for AI initiatives in creative organisations." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: #0a0a0a; }
+    body { background: #0a0a0a; overflow-x: hidden; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.05); border-radius: 2px; }
+    @keyframes slideIn {
+      from { transform: translateX(30px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ─── DATA ─────────────────────────────────────────────────────────────
+
+    const stakeholders = [
+      { id: "exec", name: "Executive Leadership", short: "CEO / MD", cat: "internal", tier: 0,
+        business: "power", tech: "uses", design: "directs", culture: "ready",
+        want: "Proof that AI drives growth, not just efficiency.",
+        risk: "Without clear ROI framing, they stall investment at the pilot stage.",
+        action: "Present AI as a portfolio bet: exploit, expand, and explore tracks with separate success metrics." },
+      { id: "finance", name: "Finance", short: "Finance", cat: "internal", tier: 0,
+        business: "power", tech: "uses", design: "directs", culture: "cautious",
+        want: "Predictable cost structures and measurable returns.",
+        risk: "They approve budgets but don't understand AI cost curves. Leads to underfunding or panic at scale.",
+        action: "Co-create a phased investment model. Show how costs front-load but unit economics improve." },
+      { id: "gov", name: "Governance Board", short: "Governance", cat: "internal", tier: 0,
+        business: "power", tech: "uses", design: "directs", culture: "cautious",
+        want: "Assurance that AI use is ethical, legal, and brand-safe.",
+        risk: "If excluded from early experimentation, they become a blocker at scale.",
+        action: "Invite them into quarterly AI reviews with clear risk dashboards — not just when things escalate." },
+      { id: "investors", name: "Investors / Parent Group", short: "Investors", cat: "external", tier: 0,
+        business: "power", tech: "uses", design: "directs", culture: "cautious",
+        want: "Competitive positioning and portfolio-wide AI maturity.",
+        risk: "They mandate top-down standards that don't fit local context.",
+        action: "Proactively share progress so they see a partner, not a compliance problem." },
+
+      { id: "ai_lead", name: "AI Transformation Lead", short: "AI Lead", cat: "internal", tier: 1,
+        business: "power", tech: "governs", design: "directs", culture: "ready",
+        want: "Mandate, budget, and cross-functional authority to drive change.",
+        risk: "This is the single hub of the network. If overloaded or unclear, everything downstream stalls.",
+        action: "Don't make this one person. Form a small AI steering group with tech, design, and legal voices." },
+      { id: "pm", name: "Product Managers", short: "Product", cat: "internal", tier: 1,
+        business: "revenue", tech: "uses", design: "directs", culture: "ready",
+        want: "AI capabilities that unlock better products, faster.",
+        risk: "They translate strategy into specs. If they misunderstand AI constraints, the whole build is misdirected.",
+        action: "Pair every PM with an engineer for AI literacy. They need to know what's possible, not just desirable." },
+      { id: "legal", name: "Legal / Compliance", short: "Legal", cat: "internal", tier: 1,
+        business: "power", tech: "governs", design: "directs", culture: "cautious",
+        want: "Clear policies before AI touches customer data or public output.",
+        risk: "Currently reactive — reviews happen after architecture is locked. Creates costly rework.",
+        action: "Embed legal in design sprints. Give them a seat at the table, not a veto at the gate." },
+      { id: "it_sec", name: "IT Security", short: "IT Security", cat: "internal", tier: 1,
+        business: "support", tech: "governs", design: "uses", culture: "cautious",
+        want: "Secure data pipelines, approved vendors, controlled access.",
+        risk: "Gates every deployment but isn't in sprints. Creates a bottleneck at the worst moment.",
+        action: "Pre-approve an AI vendor shortlist and standard security patterns to reduce per-project friction." },
+
+      { id: "eng", name: "Engineers / Data Teams", short: "Engineering", cat: "internal", tier: 2,
+        business: "support", tech: "builds", design: "uses", culture: "ready",
+        want: "Modern tools, clear requirements, and time to build properly.",
+        risk: "They choose the architecture. Bad early decisions compound. Technical debt from AI experiments is real.",
+        action: "Protect their time from ad hoc AI requests. Create a request pipeline with clear prioritisation." },
+      { id: "design", name: "Designers / Creative Teams", short: "Design", cat: "internal", tier: 2,
+        business: "revenue", tech: "uses", design: "creates", culture: "at_risk",
+        want: "To remain essential. To use AI as a tool, not be replaced by it.",
+        risk: "Highest identity disruption. If unaddressed, expect quiet disengagement — not complaints, but resignation.",
+        action: "Co-create the AI-augmented design workflow with them. Make them authors of the change, not subjects of it." },
+      { id: "vendors", name: "AI Vendors / Cloud", short: "AI Vendors", cat: "external", tier: 2,
+        business: "support", tech: "builds", design: "uses", culture: "ready",
+        want: "Long-term contracts, deep integration, platform dependency.",
+        risk: "Vendor lock-in. If pricing changes or SLAs slip, there's no fallback.",
+        action: "Maintain a dual-vendor strategy. Ensure core AI logic is abstracted from any single provider." },
+      { id: "partners", name: "Strategic / Platform Partners", short: "Partners", cat: "external", tier: 2,
+        business: "revenue", tech: "builds", design: "creates", culture: "allied",
+        want: "Joint go-to-market, shared capabilities, mutual referrals.",
+        risk: "Different AI maturity levels. Handoff quality and IP boundaries get blurry.",
+        action: "Define clear collaboration protocols: who owns the AI layer, who owns the data, who faces the client." },
+      { id: "agencies", name: "Friendly Agencies", short: "Agencies", cat: "external", tier: 2,
+        business: "revenue", tech: "uses", design: "creates", culture: "allied",
+        want: "Collaboration on pitches, shared overflow capacity.",
+        risk: "They're also adopting AI. Competitive dynamics can shift if their AI maturity outpaces yours.",
+        action: "Establish a shared learning forum. Mutual AI capability audits build trust and surface joint opportunities." },
+      { id: "academic", name: "Academic Collaborators", short: "Academics", cat: "external", tier: 2,
+        business: "support", tech: "builds", design: "uses", culture: "allied",
+        want: "Research partnerships, real-world case studies, co-authorship.",
+        risk: "Underconnected but high-potential. Their rigour can validate your approach or expose blind spots.",
+        action: "Fund one focused research partnership. Use it to bring neutral evidence into difficult internal debates." },
+
+      { id: "mkt", name: "Marketing", short: "Marketing", cat: "internal", tier: 3,
+        business: "revenue", tech: "uses", design: "uses", culture: "ready",
+        want: "AI-powered content generation, personalisation at scale.",
+        risk: "They adopt fast but may skip brand safety reviews. AI-generated content can go wrong publicly.",
+        action: "Create a lightweight AI content review process. Speed matters, but so does brand consistency." },
+      { id: "sales", name: "Sales", short: "Sales", cat: "internal", tier: 3,
+        business: "revenue", tech: "uses", design: "uses", culture: "ready",
+        want: "AI-enhanced pitches, faster proposals, data-backed positioning.",
+        risk: "They promise AI capabilities to clients before the team can deliver them.",
+        action: "Maintain a live 'what we can actually do with AI' playbook that Sales co-owns with Product." },
+      { id: "hr", name: "HR / L&D", short: "HR & L&D", cat: "internal", tier: 3,
+        business: "support", tech: "uses", design: "uses", culture: "allied",
+        want: "Structured upskilling programmes, clear role evolution paths.",
+        risk: "Has the mandate to upskill but no seat at the AI steering table. Can't build what they don't understand.",
+        action: "Include HR in the AI steering group. They are the bridge between strategy and every individual practitioner." },
+      { id: "ops", name: "Operations", short: "Operations", cat: "internal", tier: 3,
+        business: "support", tech: "uses", design: "uses", culture: "at_risk",
+        want: "Stable systems, clear processes, manageable change pace.",
+        risk: "Carries the downstream consequences of upstream decisions. Most automatable roles sit here.",
+        action: "Map which operations tasks AI will augment vs automate. Be transparent about role evolution timelines." },
+
+      { id: "clients", name: "Clients", short: "Clients", cat: "external", tier: 4,
+        business: "revenue", tech: "uses", design: "receives", culture: "cautious",
+        want: "Better work, faster, at the same or lower cost. AI as a competitive edge in their market.",
+        risk: "They pay for outcomes but have no visibility into how AI changes delivery. If quality shifts, they notice first.",
+        action: "Proactively brief key clients on your AI approach. Position it as a capability upgrade, not a cost cut." },
+      { id: "prospects", name: "Prospects", short: "Prospects", cat: "external", tier: 4,
+        business: "revenue", tech: "uses", design: "receives", culture: "cautious",
+        want: "Evidence that your AI capability is real, not just a pitch slide.",
+        risk: "Sales promises what engineering hasn't built. The credibility gap kills deals.",
+        action: "Build 2-3 demonstrable AI case studies. Let prospects see, not just hear." },
+      { id: "end_users", name: "End Users", short: "End Users", cat: "external", tier: 4,
+        business: "revenue", tech: "uses", design: "receives", culture: "cautious",
+        want: "Products that work better. They don't care if it's AI — they care if it's good.",
+        risk: "Trust is fragile. One bad AI-generated experience can undo months of product work.",
+        action: "User-test all AI-enhanced features. Measure experience quality, not just AI implementation." },
+      { id: "reg", name: "Regulators", short: "Regulators", cat: "external", tier: 4,
+        business: "power", tech: "governs", design: "directs", culture: "cautious",
+        want: "Transparency, accountability, compliance with evolving AI frameworks.",
+        risk: "The regulatory landscape is shifting fast. What's acceptable today may not be tomorrow.",
+        action: "Track AI regulation actively. Build compliance flexibility into architecture, not as an afterthought." },
+      { id: "media", name: "Media", short: "Media", cat: "external", tier: 4,
+        business: "support", tech: "uses", design: "receives", culture: "cautious",
+        want: "Stories — good or bad. AI in creative industries is inherently newsworthy.",
+        risk: "One public misstep with AI-generated content becomes the narrative about your entire organisation.",
+        action: "Prepare a media response framework for AI-related incidents. Don't be caught reacting." },
+      { id: "data_sub", name: "Data Subjects", short: "Data Subjects", cat: "external", tier: 4,
+        business: "support", tech: "uses", design: "receives", culture: "at_risk",
+        want: "Privacy, consent, transparency about how their data trains or feeds AI systems.",
+        risk: "Invisible until a breach or complaint. Then they become the story.",
+        action: "Audit every AI data pipeline for consent and transparency. Assume regulators will ask." },
+    ];
+
+    const edges = [
+      { source: "exec", target: "ai_lead", label: "Mandates" },
+      { source: "exec", target: "finance", label: "Budget" },
+      { source: "exec", target: "gov", label: "Alignment" },
+      { source: "exec", target: "investors", label: "Reports to" },
+      { source: "ai_lead", target: "pm", label: "Roadmap" },
+      { source: "ai_lead", target: "eng", label: "Tech direction" },
+      { source: "ai_lead", target: "design", label: "Workflow change" },
+      { source: "ai_lead", target: "legal", label: "Policy" },
+      { source: "ai_lead", target: "hr", label: "Upskilling" },
+      { source: "pm", target: "design", label: "Briefs" },
+      { source: "pm", target: "eng", label: "Specs" },
+      { source: "pm", target: "end_users", label: "Research" },
+      { source: "pm", target: "clients", label: "Requirements" },
+      { source: "design", target: "vendors", label: "AI tools" },
+      { source: "design", target: "end_users", label: "Experience" },
+      { source: "design", target: "agencies", label: "Collaboration" },
+      { source: "eng", target: "it_sec", label: "Security" },
+      { source: "eng", target: "vendors", label: "Integration" },
+      { source: "eng", target: "ops", label: "Deployment" },
+      { source: "eng", target: "partners", label: "Platform" },
+      { source: "finance", target: "vendors", label: "Contracts" },
+      { source: "legal", target: "reg", label: "Compliance" },
+      { source: "legal", target: "data_sub", label: "Privacy" },
+      { source: "legal", target: "it_sec", label: "Data governance" },
+      { source: "mkt", target: "end_users", label: "Messaging" },
+      { source: "mkt", target: "media", label: "Narrative" },
+      { source: "mkt", target: "prospects", label: "Awareness" },
+      { source: "sales", target: "clients", label: "Relationship" },
+      { source: "sales", target: "prospects", label: "Pipeline" },
+      { source: "sales", target: "partners", label: "Co-selling" },
+      { source: "gov", target: "legal", label: "Mandates" },
+      { source: "academic", target: "ai_lead", label: "Research" },
+      { source: "partners", target: "pm", label: "Joint work" },
+      { source: "agencies", target: "pm", label: "Delivery support" },
+      { source: "hr", target: "design", label: "Training" },
+      { source: "hr", target: "ops", label: "Role transition" },
+      { source: "ops", target: "end_users", label: "Service" },
+      { source: "clients", target: "design", label: "Feedback" },
+    ];
+
+    // ─── VIEWS ────────────────────────────────────────────────────────────
+
+    const views = {
+      business: {
+        label: "Business",
+        question: "Where does power, revenue, and cost sit?",
+        field: "business",
+        groups: {
+          power: { label: "Power", desc: "Decides or funds", color: "#e0e0e0" },
+          revenue: { label: "Revenue", desc: "Generates or enables income", color: "#909090" },
+          support: { label: "Support", desc: "Enables but costs money", color: "#404040" },
+        },
+      },
+      tech: {
+        label: "Tech Delivery",
+        question: "Who builds, governs, or depends on the technology?",
+        field: "tech",
+        groups: {
+          builds: { label: "Builds", desc: "Creates the AI systems", color: "#d0d0d0" },
+          governs: { label: "Governs", desc: "Controls, secures, approves", color: "#808080" },
+          uses: { label: "Uses", desc: "Depends on what others build", color: "#3a3a3a" },
+        },
+      },
+      design: {
+        label: "Design Delivery",
+        question: "Who shapes the work, who directs it, who receives it?",
+        field: "design",
+        groups: {
+          creates: { label: "Creates", desc: "Designs the experience", color: "#d0d0d0" },
+          directs: { label: "Directs", desc: "Steers, briefs, approves", color: "#808080" },
+          uses: { label: "Uses", desc: "Interacts with outputs", color: "#555" },
+          receives: { label: "Receives", desc: "End recipient of the work", color: "#333" },
+        },
+      },
+      culture: {
+        label: "Culture",
+        question: "Who is ready for AI, who needs support?",
+        field: "culture",
+        groups: {
+          ready: { label: "Ready", desc: "Sees opportunity, will adopt", color: "#d0d0d0" },
+          allied: { label: "Untapped ally", desc: "Willing but disconnected", color: "#a0a0a0" },
+          cautious: { label: "Cautious", desc: "Needs evidence, not enthusiasm", color: "#666" },
+          at_risk: { label: "At risk", desc: "Role or identity threatened", color: "#333" },
+        },
+      },
+    };
+
+    // ─── PROBLEMS ─────────────────────────────────────────────────────────
+
+    const problems = {
+      business: [
+        { tension: "Budget authority \u2260 Build authority",
+          between: "Finance \u2192 Engineering \u2192 AI Vendors",
+          body: "Finance approves the spend, but Engineering chooses the architecture and Vendors set the pricing. Nobody has a shared view of total cost of ownership.",
+          lever: "Create a joint AI cost review between Finance and Engineering before any vendor commitment." },
+        { tension: "Clients pay for outcomes they can\u2019t see changing",
+          between: "Clients \u2192 Design \u2192 AI Lead",
+          body: "Clients commission work based on past experience. AI changes how that work gets made. If the quality shifts \u2014 better or worse \u2014 they notice before you tell them.",
+          lever: "Brief key clients proactively. Position AI as capability upgrade, not cost reduction." },
+        { tension: "Sales promises what hasn\u2019t been built yet",
+          between: "Sales \u2192 Prospects \u2192 Engineering",
+          body: "Sales needs AI in the pitch to win work. Engineering hasn\u2019t validated the capability yet. The credibility gap kills deals or creates delivery nightmares.",
+          lever: "Maintain a live AI capability playbook co-owned by Sales and Product. Update it monthly." },
+      ],
+      tech: [
+        { tension: "Security reviews happen after architecture is locked",
+          between: "Engineering \u2192 IT Security \u2192 Legal",
+          body: "Engineers build, then ask IT Security to approve. By then, changing the architecture is expensive. Legal finds out even later.",
+          lever: "Pre-approve standard AI security patterns. Embed IT Security in sprint planning, not just sprint review." },
+        { tension: "Single vendor dependency with no exit plan",
+          between: "AI Vendors \u2192 Engineering \u2192 Finance",
+          body: "Deep integration with one AI provider feels efficient until pricing changes or SLAs slip. There\u2019s no fallback.",
+          lever: "Abstract core AI logic from any single vendor. Maintain at least one viable alternative for critical systems." },
+        { tension: "The AI Lead is a single point of failure",
+          between: "AI Lead \u2192 Everyone",
+          body: "Every technical decision, policy check, and stakeholder alignment runs through one person. If they\u2019re overloaded, the entire network stalls.",
+          lever: "Distribute into a steering group: AI Lead + Engineering lead + Design lead + Legal. Share the load." },
+      ],
+      design: [
+        { tension: "Designers adopt tools nobody asked them about",
+          between: "AI Lead \u2192 Design \u2192 AI Vendors",
+          body: "AI tools are selected for capability and cost. Designers are expected to adopt them. Nobody asked which tools fit their workflow or why they resist.",
+          lever: "Run a tool evaluation with designers, not for them. Make them co-selectors." },
+        { tension: "Agencies have different AI maturity",
+          between: "Agencies \u2192 Design \u2192 Clients",
+          body: "Friendly Agencies collaborate on delivery but their AI capability varies. Handoff quality becomes inconsistent. Clients see the seams.",
+          lever: "Agree on shared AI standards with key agency partners. Audit capability gaps before joint pitches." },
+        { tension: "Client feedback doesn\u2019t reach the build team",
+          between: "Clients \u2192 Sales \u2192 Product \u2192 Design",
+          body: "Clients tell Sales what they think. Sales filters it through Product. By the time it reaches Design, the signal is diluted or lost.",
+          lever: "Create direct client\u2013design feedback loops for AI-enhanced work. Even a quarterly review session closes the gap." },
+      ],
+      culture: [
+        { tension: "The people most affected have the least say",
+          between: "Design + Operations \u2192 AI Lead \u2192 Executive",
+          body: "Designers and Ops staff experience the highest disruption but hold the least decision-making power. Decisions are made upstream; consequences are felt downstream.",
+          lever: "Give Design and Ops a formal voice in AI decisions. A seat at the table, not a memo after the meeting." },
+        { tension: "HR has the mandate but not the access",
+          between: "HR & L&D \u2192 AI Lead \u2192 All teams",
+          body: "HR is responsible for upskilling the organisation but isn\u2019t connected to the AI initiative. They can\u2019t build training for what they don\u2019t understand.",
+          lever: "Include HR in the AI steering group. They bridge strategy and individual readiness." },
+        { tension: "Caution is mistaken for resistance",
+          between: "Finance + Legal + Governance \u2192 AI Lead",
+          body: "Half the organisation is culturally cautious about AI. This isn\u2019t resistance \u2014 it\u2019s institutional self-preservation. Treating caution as a problem makes it worse.",
+          lever: "Engage cautious stakeholders with evidence and pilots, not vision decks. Let them see before they believe." },
+      ],
+    };
+
+    // ─── LAYOUT ───────────────────────────────────────────────────────────
+
+    const tierLabels = ["Leadership", "Strategy", "Build", "Operations", "Market"];
+    const tierYs = [50, 145, 245, 350, 450];
+
+    function getPositions(width) {
+      const pos = {};
+      const pad = 55;
+      for (let t = 0; t < 5; t++) {
+        const tierNodes = stakeholders.filter(s => s.tier === t);
+        const usable = width - pad * 2;
+        const gap = usable / (tierNodes.length + 1);
+        tierNodes.forEach((s, i) => {
+          pos[s.id] = { x: pad + gap * (i + 1), y: tierYs[t] };
+        });
+      }
+      return pos;
+    }
+
+    // ─── PANEL ────────────────────────────────────────────────────────────
+
+    function Panel({ stakeholder, view, onClose }) {
+      if (!stakeholder) return null;
+      const s = stakeholder;
+      const v = views[view];
+      const group = v.groups[s[v.field]];
+
+      const connected = edges
+        .filter(e => e.source === s.id || e.target === s.id)
+        .map(e => {
+          const oid = e.source === s.id ? e.target : e.source;
+          const o = stakeholders.find(st => st.id === oid);
+          return { name: o?.name, label: e.label, dir: e.source === s.id ? "\u2192" : "\u2190" };
+        });
+
+      return (
+        <div style={{
+          position: "fixed", top: 0, right: 0, bottom: 0, width: 380,
+          background: "#0c0c0c",
+          borderLeft: "1px solid rgba(255,255,255,0.06)",
+          padding: "40px 28px 40px 32px",
+          overflowY: "auto", zIndex: 100,
+          animation: "slideIn 0.25s ease",
+        }}>
+          <button onClick={onClose} style={{
+            position: "absolute", top: 16, right: 18,
+            background: "none", border: "none", color: "#444",
+            fontSize: 20, cursor: "pointer", fontFamily: "Georgia, serif",
+          }}>{"\u00d7"}</button>
+
+          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: "#3a3a3a", marginBottom: 6, fontFamily: "Inter, sans-serif" }}>
+            {s.cat} / {tierLabels[s.tier]}
+          </div>
+
+          <h3 style={{
+            fontFamily: "Playfair Display, Georgia, serif",
+            fontSize: 22, fontWeight: 400, color: "#e0e0e0",
+            margin: "0 0 2px", lineHeight: 1.25, paddingRight: 24,
+          }}>{s.name}</h3>
+
+          <div style={{ width: 32, height: 1, background: "rgba(255,255,255,0.08)", margin: "18px 0" }} />
+
+          {[
+            { label: "What they want", text: s.want },
+            { label: "Risk if ignored", text: s.risk },
+            { label: "Recommended action", text: s.action },
+          ].map((item, i) => (
+            <div key={i} style={{ marginBottom: 18 }}>
+              <div style={{
+                fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase",
+                color: "#555", marginBottom: 5, fontFamily: "Inter, sans-serif", fontWeight: 500,
+              }}>{item.label}</div>
+              <div style={{
+                fontSize: 13.5, lineHeight: 1.65, color: "#999",
+                fontFamily: "Inter, sans-serif",
+              }}>{item.text}</div>
+            </div>
+          ))}
+
+          <div style={{ width: "100%", height: 1, background: "rgba(255,255,255,0.05)", margin: "22px 0 18px" }} />
+
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 18 }}>
+            <div style={{ width: 8, height: 8, borderRadius: "50%", background: group?.color || "#555" }} />
+            <span style={{ fontSize: 12, color: "#999", fontFamily: "Inter, sans-serif" }}>{group?.label}</span>
+            <span style={{ fontSize: 11, color: "#444", fontFamily: "Inter, sans-serif" }}> {group?.desc}</span>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 22 }}>
+            {Object.entries(views).map(([k, vw]) => {
+              const g = vw.groups[s[vw.field]];
+              return (
+                <div key={k} style={{
+                  padding: "10px 10px",
+                  background: k === view ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.01)",
+                  border: "1px solid rgba(255,255,255,0.04)",
+                  borderRadius: 2,
+                }}>
+                  <div style={{ fontSize: 8, color: "#444", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3, fontFamily: "Inter, sans-serif" }}>{vw.label}</div>
+                  <div style={{ fontSize: 11, color: "#aaa", fontFamily: "Inter, sans-serif" }}>{g?.label}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ width: "100%", height: 1, background: "rgba(255,255,255,0.05)", margin: "0 0 18px" }} />
+
+          <div style={{ fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", color: "#444", marginBottom: 10, fontFamily: "Inter, sans-serif", fontWeight: 500 }}>
+            Connected to
+          </div>
+          {connected.map((c, i) => (
+            <div key={i} style={{
+              padding: "7px 0",
+              borderBottom: i < connected.length - 1 ? "1px solid rgba(255,255,255,0.03)" : "none",
+              display: "flex", justifyContent: "space-between", alignItems: "center",
+            }}>
+              <span style={{ fontSize: 12, color: "#888", fontFamily: "Inter, sans-serif" }}>{c.dir} {c.name}</span>
+              <span style={{ fontSize: 10, color: "#444", fontFamily: "Inter, sans-serif" }}>{c.label}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    // ─── APP ──────────────────────────────────────────────────────────────
+
+    function App() {
+      const [view, setView] = useState("business");
+      const [selected, setSelected] = useState(null);
+      const graphRef = useRef(null);
+      const [graphW, setGraphW] = useState(860);
+
+      useEffect(() => {
+        const m = () => {
+          if (graphRef.current) setGraphW(graphRef.current.getBoundingClientRect().width);
+        };
+        m();
+        window.addEventListener("resize", m);
+        return () => window.removeEventListener("resize", m);
+      }, []);
+
+      const v = views[view];
+      const positions = getPositions(graphW);
+      const sel = stakeholders.find(s => s.id === selected);
+      const R = 9;
+      const H = 500;
+
+      const getColor = (s) => v.groups[s[v.field]]?.color || "#444";
+
+      return (
+        <div style={{
+          background: "#0a0a0a", minHeight: "100vh",
+          display: "flex", justifyContent: "center",
+          fontFamily: "Inter, system-ui, sans-serif",
+        }}>
+          <div style={{ width: "100%", maxWidth: 900, padding: "48px 24px 48px" }}>
+
+            {/* Header */}
+            <div style={{ marginBottom: 28 }}>
+              <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "#333", marginBottom: 16, fontWeight: 400 }}>
+                Created by Poon
+              </div>
+              <h1 style={{
+                fontFamily: "Playfair Display, Georgia, serif",
+                fontSize: 32, fontWeight: 400, color: "#e8e8e8",
+                lineHeight: 1.2, margin: "0 0 6px",
+              }}>
+                Harnessing AI in Creative <em style={{ fontWeight: 400, color: "#777" }}>Organisations.</em>
+              </h1>
+              <p style={{ fontSize: 15, color: "#444", fontFamily: "Playfair Display, Georgia, serif", fontStyle: "italic" }}>
+                Stakeholder Maps
+              </p>
+            </div>
+
+            <div style={{ height: 1, background: "rgba(255,255,255,0.06)", marginBottom: 28 }} />
+
+            <p style={{
+              fontSize: 14, lineHeight: 1.7, color: "#666", maxWidth: 600, marginBottom: 32,
+              fontFamily: "Inter, sans-serif",
+            }}>
+              This map shows who is affected by your AI initiative, how they connect, and where tensions will emerge.
+              Switch views to see the same network through different frames. Click any node to understand what that stakeholder
+              needs and what happens if you ignore them.
+            </p>
+
+            {/* View toggle */}
+            <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+              {Object.entries(views).map(([k, vw]) => (
+                <button key={k} onClick={() => { setView(k); setSelected(null); }} style={{
+                  padding: "8px 20px", borderRadius: 100,
+                  border: view === k ? "1px solid rgba(255,255,255,0.4)" : "1px solid rgba(255,255,255,0.08)",
+                  background: view === k ? "rgba(255,255,255,0.06)" : "transparent",
+                  color: view === k ? "#ccc" : "#555",
+                  fontSize: 12, fontFamily: "Inter, sans-serif",
+                  letterSpacing: "0.04em",
+                  cursor: "pointer", transition: "all 0.25s",
+                  fontWeight: view === k ? 500 : 400,
+                }}>{vw.label}</button>
+              ))}
+            </div>
+
+            <p style={{
+              fontSize: 14, color: "#555", margin: "4px 0 16px",
+              fontFamily: "Inter, sans-serif",
+            }}>{v.question}</p>
+
+            {/* Legend */}
+            <div style={{
+              display: "flex", flexWrap: "wrap", gap: "8px 20px", marginBottom: 16,
+              padding: "10px 14px",
+              background: "rgba(255,255,255,0.015)",
+              border: "1px solid rgba(255,255,255,0.04)",
+              borderRadius: 3,
+            }}>
+              {Object.entries(v.groups).map(([k, g]) => (
+                <div key={k} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ width: 10, height: 10, borderRadius: "50%", background: g.color, flexShrink: 0 }} />
+                  <div>
+                    <span style={{ fontSize: 12, color: "#aaa", fontFamily: "Inter, sans-serif", fontWeight: 500 }}>{g.label}</span>
+                    <span style={{ fontSize: 11, color: "#555", fontFamily: "Inter, sans-serif" }}> — {g.desc}</span>
+                  </div>
+                </div>
+              ))}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 4 }}>
+                <div style={{ width: 10, height: 10, borderRadius: "50%", border: "1.5px dashed rgba(255,255,255,0.3)" }} />
+                <span style={{ fontSize: 11, color: "#555", fontFamily: "Inter, sans-serif" }}>External stakeholder</span>
+              </div>
+            </div>
+
+            {/* Graph */}
+            <div
+              ref={graphRef}
+              onClick={() => setSelected(null)}
+              style={{
+                position: "relative",
+                border: "1px solid rgba(255,255,255,0.04)",
+                borderRadius: 3,
+                background: "rgba(255,255,255,0.008)",
+                height: H, overflow: "hidden",
+              }}
+            >
+              <svg width={graphW} height={H} style={{ display: "block" }}>
+                {tierYs.map((y, i) => (
+                  <g key={`tier-${i}`}>
+                    <line x1={0} y1={y - 16} x2={graphW} y2={y - 16} stroke="rgba(255,255,255,0.02)" strokeWidth={1} />
+                    <text x={12} y={y - 3} fill="#2a2a2a" fontSize="8" fontFamily="Inter, sans-serif" letterSpacing="0.08em" style={{ textTransform: "uppercase" }}>
+                      {tierLabels[i]}
+                    </text>
+                  </g>
+                ))}
+
+                {edges.map((e, i) => {
+                  const sp = positions[e.source], tp = positions[e.target];
+                  if (!sp || !tp) return null;
+                  const hl = selected && (e.source === selected || e.target === selected);
+                  const dim = selected && !hl;
+                  return (
+                    <g key={`e${i}`}>
+                      <line x1={sp.x} y1={sp.y} x2={tp.x} y2={tp.y}
+                        stroke={hl ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.04)"}
+                        strokeWidth={hl ? 1.2 : 0.4}
+                        opacity={dim ? 0.2 : 1}
+                        style={{ transition: "all 0.3s" }}
+                      />
+                      {hl && (
+                        <text x={(sp.x + tp.x) / 2 + 4} y={(sp.y + tp.y) / 2 - 4}
+                          fill="#555" fontSize="8" fontFamily="Inter, sans-serif"
+                          textAnchor="middle" style={{ pointerEvents: "none" }}>
+                          {e.label}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+
+                {stakeholders.map(s => {
+                  const pos = positions[s.id];
+                  if (!pos) return null;
+                  const isSel = selected === s.id;
+                  const isConn = selected && edges.some(e =>
+                    (e.source === selected && e.target === s.id) || (e.target === selected && e.source === s.id)
+                  );
+                  const dimmed = selected && !isSel && !isConn;
+                  return (
+                    <g key={s.id}
+                      onClick={ev => { ev.stopPropagation(); setSelected(isSel ? null : s.id); }}
+                      style={{ cursor: "pointer" }}
+                      opacity={dimmed ? 0.1 : 1}
+                    >
+                      {isSel && (
+                        <circle cx={pos.x} cy={pos.y} r={R + 5} fill="none"
+                          stroke="rgba(255,255,255,0.15)" strokeWidth={0.5} />
+                      )}
+                      <circle cx={pos.x} cy={pos.y} r={R}
+                        fill={getColor(s)} opacity={0.9}
+                        style={{ transition: "fill 0.3s" }} />
+                      {s.cat === "external" && (
+                        <circle cx={pos.x} cy={pos.y} r={R} fill="none"
+                          stroke="rgba(255,255,255,0.12)" strokeWidth={1} strokeDasharray="2.5,2.5" />
+                      )}
+                      <text x={pos.x} y={pos.y + R + 14}
+                        fill={isSel ? "#ccc" : dimmed ? "#1a1a1a" : "#777"}
+                        fontSize="10" fontFamily="Inter, sans-serif"
+                        textAnchor="middle" fontWeight={isSel ? 500 : 400}
+                        style={{ pointerEvents: "none", transition: "fill 0.3s" }}>
+                        {s.short}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {!selected && (
+                <div style={{ position: "absolute", bottom: 10, right: 14, fontSize: 10, color: "#2a2a2a" }}>
+                  Click any node to explore
+                </div>
+              )}
+            </div>
+
+            {/* Tensions */}
+            <div style={{ marginTop: 32 }}>
+              <div style={{ height: 1, background: "rgba(255,255,255,0.05)", marginBottom: 20 }} />
+              <h2 style={{
+                fontFamily: "Playfair Display, Georgia, serif",
+                fontSize: 20, fontWeight: 400, color: "#ddd",
+                marginBottom: 18,
+              }}>
+                Tensions to watch.
+              </h2>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {(problems[view] || []).map((p, i) => (
+                  <div key={i} style={{
+                    padding: "20px 22px",
+                    background: "rgba(255,255,255,0.015)",
+                    border: "1px solid rgba(255,255,255,0.04)",
+                    borderRadius: 3,
+                  }}>
+                    <div style={{
+                      fontFamily: "Playfair Display, Georgia, serif",
+                      fontSize: 16, color: "#ccc", marginBottom: 4, lineHeight: 1.3,
+                    }}>{p.tension}</div>
+                    <div style={{
+                      fontSize: 11, color: "#444", marginBottom: 10,
+                      fontFamily: "Inter, sans-serif",
+                    }}>{p.between}</div>
+                    <div style={{
+                      fontSize: 13, lineHeight: 1.65, color: "#777",
+                      fontFamily: "Inter, sans-serif", marginBottom: 12,
+                    }}>{p.body}</div>
+                    <div style={{
+                      fontSize: 12, color: "#999",
+                      fontFamily: "Inter, sans-serif",
+                      padding: "10px 14px",
+                      background: "rgba(255,255,255,0.02)",
+                      border: "1px solid rgba(255,255,255,0.04)",
+                      borderRadius: 2,
+                    }}>
+                      <span style={{ fontWeight: 500, color: "#aaa" }}>{"\u2192"} </span>{p.lever}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div style={{
+              marginTop: 40, paddingTop: 16,
+              borderTop: "1px solid rgba(255,255,255,0.04)",
+              fontSize: 10, color: "#222",
+              display: "flex", justifyContent: "space-between",
+            }}>
+              <span>Stakeholder Mapping</span>
+              <span>Iterative, Ecosystem-first</span>
+            </div>
+          </div>
+
+          {/* Full-page panel */}
+          {sel && (
+            <>
+              <div onClick={() => setSelected(null)} style={{
+                position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
+                background: "rgba(0,0,0,0.4)", zIndex: 90,
+              }} />
+              <Panel stakeholder={sel} view={view} onClose={() => setSelected(null)} />
+            </>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
